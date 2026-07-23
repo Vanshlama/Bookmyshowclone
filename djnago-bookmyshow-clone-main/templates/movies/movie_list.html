@@ -72,7 +72,14 @@
         {% for movie in movies %}
         <div class="col-md-4 mb-4">
             <div class="card h-100 shadow-sm">
+                {% if movie.image %}
                 <img src="{{ movie.image.url }}" class="card-img-top" alt="{{ movie.name }}" style="height: 300px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top d-flex align-items-center justify-content-center text-white text-center px-3"
+                     style="height: 300px; background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); font-size: 1.25rem; font-weight: 600;">
+                    {{ movie.name }}
+                </div>
+                {% endif %}
                 <div class="card-body">
                     <h5 class="card-title">{{ movie.name }}</h5>
                     <p class="card-text">
