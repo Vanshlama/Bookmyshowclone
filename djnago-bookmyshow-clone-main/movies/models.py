@@ -41,7 +41,7 @@ LANGUAGE_CHOICES = [
 
 class Movie(models.Model):
     name = models.CharField(max_length=255, db_index=True)
-    image = models.ImageField(upload_to="movies/")
+    image = models.ImageField(upload_to="movies/", blank=True, null=True)
     rating = models.DecimalField(max_digits=3, decimal_places=1, db_index=True)
     cast = models.TextField()
     description = models.TextField(blank=True, null=True)
