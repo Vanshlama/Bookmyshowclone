@@ -51,7 +51,7 @@ class Command(BaseCommand):
         for i in range(to_create):
             m = Movie(
                 name=f"Demo Movie {existing + i + 1}",
-                image="movies/placeholder.jpg",
+                image=None,
                 rating=round(random.uniform(1, 10), 1),
                 cast="Various Actors",
                 language=random.choice(LANGUAGE_CHOICES)[0],
