@@ -1,0 +1,119 @@
+{% extends "users/basic.html" %} {% block content %}
+<div class="container mt-5">
+  <div class="row">
+    <div class="col-lg-8 mx-auto">
+      <div class="card mb-4">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+              <h4 class="card-title">{{ theater.movie.name }}</h4>
+              <p class="card-text text-muted">{{ theater.name }} | {{ theater.time }}</p>
+            </div>
+            <div id="lockTimer" class="badge bg-warning text-dark fs-6 d-none"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title text-center mb-4">Select Your Seats</h5>
+          <div class="screen">All eyes this way please!</div>
+
+          <div id="seatError" class="alert alert-danger d-none"></div>
+
+          <div class="d-flex justify-content-center flex-wrap mb-4" id="seatGrid">
+            {% for item in seat_states %}
+            <div class="seat {% if item.state == 'sold' %}sold{% elif item.state == 'held' %}held{% elif item.state == 'yours' %}selected{% endif %}"
+                 data-seat-id="{{ item.seat.id }}" data-state="{{ item.state }}">
+              {{ item.seat.seat_number }}
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="d-flex justify-content-center flex-wrap mb-4">
+            <div class="d-flex align-items-center me-4"><div class="seat" style="background-color: white"></div><span class="ms-2">Available</span></div>
+            <div class="d-flex align-items-center me-4"><div class="seat selected"></div><span class="ms-2">Selected</span></div>
+            <div class="d-flex align-items-center me-4"><div class="seat held"></div><span class="ms-2">Held by someone else</span></div>
+            <div class="d-flex align-items-center"><div class="seat sold"></div><span class="ms-2">Sold</span></div>
+          </div>
+
+          <div class="text-center">
+            <button id="bookBtn" type="button" class="btn btn-success btn-lg">
+              Hold Selected Seats & Checkout
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .seat { width: 34px; height: 34px; border: 1px solid #28a745; margin: 3px; text-align: center; line-height: 34px;
+          cursor: pointer; border-radius: 5px; transition: background-color 0.3s, color 0.3s; font-size: 12px; }
+  .seat:hover:not(.sold):not(.held) { background-color: #d4edda; }
+  .seat.selected { background-color: #28a745; color: white; }
+  .seat.sold { background-color: #ccc; cursor: not-allowed; border-color: #ccc; }
+  .seat.held { background-color: #ffe8a1; cursor: not-allowed; border-color: #ffc107; }
+  .screen { margin: 20px 0; background-color: #ccc; height: 50px; text-align: center; line-height: 50px; color: #666; }
+</style>
+
+<script>
+const theaterId = {{ theater.id }};
+const csrftoken = document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1];
+let selected = new Set(
+  [...document.querySelectorAll('.seat[data-state="yours"]')].map(el => el.dataset.seatId)
+);
+let countdownTimer = null;
+
+document.querySelectorAll('.seat').forEach(el => {
+  if (el.dataset.state === 'sold' || el.dataset.state === 'held') return;
+  el.addEventListener('click', () => {
+    const id = el.dataset.seatId;
+    if (selected.has(id)) { selected.delete(id); el.classList.remove('selected'); }
+    else { selected.add(id); el.classList.add('selected'); }
+  });
+});
+
+function showError(msg) {
+  const box = document.getElementById('seatError');
+  box.textContent = msg;
+  box.classList.remove('d-none');
+}
+
+function startCountdown(expiresAtIso) {
+  const timerEl = document.getElementById('lockTimer');
+  timerEl.classList.remove('d-none');
+  if (countdownTimer) clearInterval(countdownTimer);
+  const expiresAt = new Date(expiresAtIso).getTime();
+  countdownTimer = setInterval(() => {
+    const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+    timerEl.textContent = `Seats held for ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+    if (remaining <= 0) {
+      clearInterval(countdownTimer);
+      showError('Your seat hold expired. Please reselect your seats.');
+      setTimeout(() => location.reload(), 1500);
+    }
+  }, 1000);
+}
+
+document.getElementById('bookBtn').addEventListener('click', async () => {
+  if (selected.size === 0) { showError('Please select at least one seat.'); return; }
+  document.getElementById('seatError').classList.add('d-none');
+
+  const resp = await fetch(`/movies/theater/${theaterId}/seats/lock/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ seat_ids: [...selected].map(Number) }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) { showError(data.error || 'Could not hold those seats.'); return; }
+
+  startCountdown(data.expires_at);
+  // Give the (short) timer UI a beat, then head to checkout with the
+  // locked seat ids -- the lock itself is what guarantees no one else
+  // can grab these seats while payment is in progress.
+  window.location.href = `/payments/theater/${theaterId}/checkout/?seats=${[...selected].join(',')}`;
+});
+</script>
+{% endblock %}

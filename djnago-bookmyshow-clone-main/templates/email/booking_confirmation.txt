@@ -1,0 +1,17 @@
+Hi {{ user.username }},
+
+Your booking is confirmed! Here are your details:
+
+Movie:      {{ movie.name }}
+Theater:    {{ theater.name }}
+Showtime:   {{ theater.time }}
+Seat:       {{ seat.seat_number }}
+Amount:     {{ amount }} INR
+Payment ID: {{ payment.gateway_payment_id|default:"N/A" }}
+Booking ref: {{ booking.booking_ref }}
+
+Please arrive at least 20 minutes before showtime. Show this email or your
+booking reference at the counter.
+
+Enjoy the show!
+-- BookMySeat

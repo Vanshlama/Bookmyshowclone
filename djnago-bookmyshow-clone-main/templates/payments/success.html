@@ -1,0 +1,14 @@
+{% extends "users/basic.html" %}
+{% block content %}
+<div class="container py-5 text-center">
+  <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+  <h3>Booking Confirmed!</h3>
+  <p class="text-muted">A confirmation email is on its way. Your seats:</p>
+  <ul class="list-unstyled">
+    {% for b in bookings %}
+    <li>{{ b.movie.name }} — {{ b.theater.name }} — Seat {{ b.seat.seat_number }}</li>
+    {% endfor %}
+  </ul>
+  <a href="{% url 'profile' %}" class="btn btn-primary mt-3">View My Bookings</a>
+</div>
+{% endblock %}

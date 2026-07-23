@@ -1,0 +1,96 @@
+{% extends "users/basic.html" %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-4"><i class="fas fa-chart-line me-2"></i>Admin Analytics Dashboard</h2>
+
+  <div class="row mb-4">
+    <div class="col-md-3 mb-3">
+      <div class="card text-white bg-primary h-100"><div class="card-body">
+        <h6>Total Revenue</h6><h3>₹{{ data.summary.total_revenue }}</h3>
+      </div></div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="card text-white bg-success h-100"><div class="card-body">
+        <h6>Confirmed Bookings</h6><h3>{{ data.summary.total_bookings }}</h3>
+      </div></div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="card text-white bg-danger h-100"><div class="card-body">
+        <h6>Cancellation Rate</h6><h3>{{ data.cancellation.rate }}%</h3>
+      </div></div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="card text-white bg-dark h-100"><div class="card-body">
+        <h6>Cancelled / Total</h6><h3>{{ data.cancellation.cancelled }} / {{ data.cancellation.total }}</h3>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-md-6 mb-4">
+      <div class="card"><div class="card-header">Daily Revenue (last 90 days)</div>
+        <div class="card-body"><canvas id="revenueChart" height="220"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-6 mb-4">
+      <div class="card"><div class="card-header">Peak Booking Hours</div>
+        <div class="card-body"><canvas id="peakHoursChart" height="220"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-6 mb-4">
+      <div class="card"><div class="card-header">Most Popular Movies</div>
+        <div class="card-body">
+          <table class="table table-sm">
+            <thead><tr><th>Movie</th><th>Bookings</th><th>Revenue</th></tr></thead>
+            <tbody>
+              {% for m in data.popular_movies %}
+              <tr><td>{{ m.movie__name }}</td><td>{{ m.total_bookings }}</td><td>₹{{ m.total_revenue }}</td></tr>
+              {% empty %}<tr><td colspan="3" class="text-muted">No bookings yet.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 mb-4">
+      <div class="card"><div class="card-header">Busiest Theaters (occupancy)</div>
+        <div class="card-body">
+          <table class="table table-sm">
+            <thead><tr><th>Theater</th><th>Booked/Total</th><th>Occupancy</th></tr></thead>
+            <tbody>
+              {% for t in data.busiest_theaters %}
+              <tr><td>{{ t.name }}</td><td>{{ t.booked_seats }}/{{ t.total_seats }}</td><td>{{ t.occupancy_rate|floatformat:1 }}%</td></tr>
+              {% empty %}<tr><td colspan="3" class="text-muted">No theaters yet.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="text-muted small">Data cached for {{ data|length }} sections • results may lag up to a few minutes behind live activity (see ANALYTICS_CACHE_TTL_SECONDS).</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script id="dashboard-data" type="application/json">{{ data_json|safe }}</script>
+<script>
+  const dashboardData = JSON.parse(document.getElementById('dashboard-data').textContent);
+
+  const revLabels = dashboardData.revenue.daily.map(d => d.period);
+  const revValues = dashboardData.revenue.daily.map(d => d.revenue);
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'line',
+    data: { labels: revLabels, datasets: [{ label: 'Revenue (INR)', data: revValues, borderColor: '#28a745', tension: 0.3 }] },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+
+  const hourLabels = dashboardData.peak_hours.map(h => h.hour + ':00');
+  const hourValues = dashboardData.peak_hours.map(h => h.count);
+  new Chart(document.getElementById('peakHoursChart'), {
+    type: 'bar',
+    data: { labels: hourLabels, datasets: [{ label: 'Bookings', data: hourValues, backgroundColor: '#007bff' }] },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+</script>
+{% endblock %}

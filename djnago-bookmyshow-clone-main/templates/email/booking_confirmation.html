@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Booking Confirmed</title></head>
+<body style="font-family: Arial, sans-serif; background:#f8f9fa; margin:0; padding:20px;">
+  <div style="max-width:500px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.1);">
+    <div style="background:#28a745;color:#fff;padding:20px;text-align:center;">
+      <h2 style="margin:0;">Booking Confirmed 🎬</h2>
+    </div>
+    <div style="padding:24px;">
+      <p>Hi {{ user.username }},</p>
+      <p>Your seat is booked. Here are your details:</p>
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:8px 0;color:#666;">Movie</td><td style="padding:8px 0;font-weight:bold;">{{ movie.name }}</td></tr>
+        <tr><td style="padding:8px 0;color:#666;">Theater</td><td style="padding:8px 0;">{{ theater.name }}</td></tr>
+        <tr><td style="padding:8px 0;color:#666;">Showtime</td><td style="padding:8px 0;">{{ theater.time }}</td></tr>
+        <tr><td style="padding:8px 0;color:#666;">Seat</td><td style="padding:8px 0;">{{ seat.seat_number }}</td></tr>
+        <tr><td style="padding:8px 0;color:#666;">Amount</td><td style="padding:8px 0;">₹{{ amount }}</td></tr>
+        <tr><td style="padding:8px 0;color:#666;">Payment ID</td><td style="padding:8px 0;">{{ payment.gateway_payment_id|default:"N/A" }}</td></tr>
+        <tr><td style="padding:8px 0;color:#666;">Booking Ref</td><td style="padding:8px 0;">{{ booking.booking_ref }}</td></tr>
+      </table>
+      <p style="margin-top:20px;color:#666;font-size:13px;">Please arrive at least 20 minutes before showtime.</p>
+    </div>
+    <div style="background:#f1f1f1;padding:12px;text-align:center;font-size:12px;color:#999;">
+      &copy; BookMySeat
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{% extends "users/basic.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="col-md-6 mx-auto">
+    <div class="card shadow">
+      <div class="card-body text-center">
+        <h4 class="mb-3">Confirm & Pay</h4>
+        <p class="text-muted">{{ theater.movie.name }} · {{ theater.name }} · {{ theater.time }}</p>
+        {% if mock_mode %}
+        <div class="alert alert-warning">Running in <strong>mock payment mode</strong> (no RAZORPAY_KEY_ID configured) — clicking pay will simulate a successful charge.</div>
+        {% endif %}
+        <button id="payBtn" class="btn btn-success btn-lg">Pay Now</button>
+        <div id="payError" class="alert alert-danger mt-3 d-none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const seatIds = "{{ seat_ids }}".split(",").filter(Boolean);
+const theaterId = {{ theater.id }};
+const csrftoken = document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1];
+
+document.getElementById('payBtn').addEventListener('click', async () => {
+  const errorBox = document.getElementById('payError');
+  errorBox.classList.add('d-none');
+
+  const orderResp = await fetch(`/payments/theater/${theaterId}/create-order/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(seatIds.map(id => ['seat_ids', id])),
+  });
+  const order = await orderResp.json();
+  if (!orderResp.ok) { errorBox.textContent = order.error || 'Could not start checkout.'; errorBox.classList.remove('d-none'); return; }
+
+  function submitCallback(fields) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/payments/callback/';
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden'; csrfInput.name = 'csrfmiddlewaretoken'; csrfInput.value = csrftoken;
+    form.appendChild(csrfInput);
+    for (const [k, v] of Object.entries(fields)) {
+      const input = document.createElement('input');
+      input.type = 'hidden'; input.name = k; input.value = v;
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  }
+
+  if (order.mock_mode) {
+    // Simulate the gateway locally so the whole flow is exercisable
+    // without a real Razorpay account (see payments/gateway.py mock mode).
+    submitCallback({
+      payment_id: order.payment_id,
+      razorpay_order_id: order.order_id,
+      razorpay_payment_id: 'mock_pay_' + Math.random().toString(36).slice(2),
+      razorpay_signature: 'mock', // views.py skips verification in mock mode
+    });
+    return;
+  }
+
+  const rzp = new Razorpay({
+    key: order.key_id,
+    amount: Math.round(parseFloat(order.amount) * 100),
+    currency: order.currency,
+    order_id: order.order_id,
+    name: 'BookMySeat',
+    handler: function (response) {
+      submitCallback({
+        payment_id: order.payment_id,
+        razorpay_order_id: response.razorpay_order_id,
+        razorpay_payment_id: response.razorpay_payment_id,
+        razorpay_signature: response.razorpay_signature,
+      });
+    },
+  });
+  rzp.open();
+});
+</script>
+{% endblock %}
